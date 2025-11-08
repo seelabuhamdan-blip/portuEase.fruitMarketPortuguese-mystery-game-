@@ -1,0 +1,84 @@
+<!doctype html>
+function checkSentence(){
+const tiles = [...sentenceZone.children].map(n=>n.textContent.trim());
+const level = levels[state.levelIndex];
+const correctParts = level.sentenceTemplates[0].parts;
+if(arrEqual(tiles, correctParts)){
+feedback.textContent='Frase correta! 🎉';
+state.points += 40; state.stars +=2; updateHUD(); celebrate('Frase montada!');
+} else {
+feedback.textContent='Quase — tente reordenar as palavras.';
+state.points = Math.max(0,state.points-10); updateHUD();
+}
+}
+
+function celebrate(text){
+// small confetti-ish effect using emojis
+const app = document.querySelector('.app');
+const conf = document.createElement('div');conf.className='confetti';conf.innerHTML = Array.from({length:12}).map(()=>{
+const em = randomChoice(['✨','🎉','🍎','🍌','🍓','🍊']);
+const x = Math.random()*90 + '%';
+const y = Math.random()*90 + '%';
+return `<div style="position:absolute;left:${x};top:${y};font-size:${Math.floor(Math.random()*22)+14}px">${em}</div>`;
+}).join('');
+app.appendChild(conf);
+setTimeout(()=>conf.remove(),900);
+speak(text);
+}
+
+function clearSentence(){ sentenceZone.innerHTML=''; feedback.textContent=''; }
+
+function nextLevel(){
+state.levelIndex = (state.levelIndex+1) % levels.length;
+renderLevel();
+}
+
+function gameOver(){
+alert('Suas vidas acabaram — volte para o início do caso!');
+state.lives = 3; state.points = Math.max(0,state.points-20); state.collected=[];
+clues.innerHTML=''; updateHUD(); renderLevel();
+}
+
+// helpers
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+return a;
+}
+function arrEqual(a,b){ if(a.length!==b.length) return false; for(let i=0;i<a.length;i++) if(a[i]!=b[i]) return false; return true; }
+function randomChoice(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+function simpleDefinition(word){
+// tiny kid-friendly definitions
+const dict = {
+'maçã':'Uma fruta redonda e doce.','banana':'Fruta amarela e comprida.','laranja':'Fruta cítrica, faz sumo.','uva':'Pequena e redonda.','morango':'Fruta vermelha e doce.','abacaxi':'Grande com casca espinhosa.','pera':'Fruta macia e suculenta.','kiwi':'Fruta marrom com interior verde.'
+};
+return dict[word]||'Uma palavra nova!';
+}
+
+// event wiring
+document.getElementById('hearBtn').addEventListener('click',()=>{
+const level = levels[state.levelIndex]; speak(level.target);
+});
+document.getElementById('listenAll').addEventListener('click',()=>{
+const level = levels[state.levelIndex]; level.words.forEach((w,i)=>setTimeout(()=>speak(w.label),i*700));
+});
+document.getElementById('hintBtn').addEventListener('click',()=>{
+const level = levels[state.levelIndex]; alert('Dica: a palavra começa com "'+level.target[0]+'"');
+});
+document.getElementById('nextLevel').addEventListener('click',nextLevel);
+document.getElementById('checkBtn').addEventListener('click',checkSentence);
+document.getElementById('clearBtn').addEventListener('click',clearSentence);
+
+// init
+updateHUD(); renderLevel();
+
+// Accessibility: keyboard support to simulate clicks on fruits
+document.addEventListener('keydown',e=>{
+if(e.key>='1' && e.key<='9'){
+const idx = Number(e.key)-1; const btns = market.querySelectorAll('.fruit'); if(btns[idx]) btns[idx].click();
+}
+});
+
+</script>
+</body>
+</html>
